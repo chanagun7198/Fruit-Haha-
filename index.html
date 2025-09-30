@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit HaHa! - เกมจับคู่คำศัพท์ผลไม้</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        .fruit-card {
+            transition: all 0.3s ease;
+        }
+        
+        .fruit-card:hover {
+            transform: scale(1.05);
+        }
+        
+        .dragging {
+            transform: rotate(5deg) scale(1.1);
+            z-index: 1000;
+            opacity: 0.8;
+        }
+        
+        .drop-zone {
+            transition: all 0.3s ease;
+        }
+        
+        .drop-zone.drag-over {
+            background-color: #fef3c7;
+            border-color: #f59e0b;
+            transform: scale(1.05);
+        }
+        
+        .correct {
+            background-color: #dcfce7 !important;
+            border-color: #16a34a !important;
+        }
+        
+        .incorrect {
+            background-color: #fecaca !important;
+            border-color: #dc2626 !important;
+        }
+        
+        .bounce {
+            animation: bounce 0.5s ease-in-out;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-pink-100 via-purple-50 to-blue-100 min-h-screen font-sans">
+    <!-- หน้าแรก -->
+    <div id="home-screen" class="min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl md:text-6xl font-bold text-purple-600 mb-4">🍎 Fruit HaHa! 🍌</h1>
+            <p class="text-lg md:text-xl text-gray-600 mb-8">เกมจับคู่คำศัพท์ผลไม้สำหรับเด็กประถมต้น</p>
+        </div>
+        
+        <div class="flex flex-col md:flex-row gap-6">
+            <button onclick="showLearning()" class="bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 text-white font-bold py-4 px-8 rounded-2xl text-xl shadow-lg transform hover:scale-105 transition-all duration-300">
+                📚 เรียนคำศัพท์
+            </button>
+            <button onclick="showGame()" class="bg-gradient-to-r from-orange-400 to-pink-500 hover:from-orange-500 hover:to-pink-600 text-white font-bold py-4 px-8 rounded-2xl text-xl shadow-lg transform hover:scale-105 transition-all duration-300">
+                🎮 เล่นเกมทบทวน
+            </button>
+        </div>
+    </div>
+
+    <!-- หน้าเรียนคำศัพท์ -->
+    <div id="learning-screen" class="hidden min-h-screen p-4">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl md:text-3xl font-bold text-purple-600">📚 เรียนคำศัพท์ผลไม้</h2>
+                <button onclick="showHome()" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg">🏠 กลับหน้าแรก</button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4" id="learning-cards">
+                <!-- การ์ดคำศัพท์จะถูกสร้างที่นี่ -->
+            </div>
+        </div>
+    </div>
+
+    <!-- หน้าเกม -->
+    <div id="game-screen" class="hidden min-h-screen p-4">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <h2 class="text-2xl md:text-3xl font-bold text-purple-600">🎮 เกมจับคู่ผลไม้</h2>
+                <div class="flex items-center gap-4">
+                    <div class="bg-white rounded-lg px-4 py-2 shadow-md">
+                        <span class="text-lg font-bold text-purple-600">คะแนน: <span id="score">0</span>/10</span>
+                    </div>
+                    <button onclick="resetGame()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">🔄 เริ่มใหม่</button>
+                    <button onclick="showHome()" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg">🏠 กลับหน้าแรก</button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- คำศัพท์ที่ลากได้ -->
+                <div class="bg-white rounded-2xl p-6 shadow-lg">
+                    <h3 class="text-xl font-bold text-center mb-4 text-purple-600">🔤 คำศัพท์</h3>
+                    <div class="grid grid-cols-2 gap-3" id="word-cards">
+                        <!-- คำศัพท์จะถูกสร้างที่นี่ -->
+                    </div>
+                </div>
+                
+                <!-- ภาพผลไม้ที่วางได้ -->
+                <div class="bg-white rounded-2xl p-6 shadow-lg">
+                    <h3 class="text-xl font-bold text-center mb-4 text-purple-600">🍎 ภาพผลไม้</h3>
+                    <div class="grid grid-cols-2 gap-3" id="fruit-zones">
+                        <!-- โซนวางจะถูกสร้างที่นี่ -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-6">
+                <button onclick="checkAnswers()" id="check-btn" class="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold py-3 px-8 rounded-xl text-lg shadow-lg transform hover:scale-105 transition-all duration-300">
+                    ✅ ตรวจคำตอบ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ข้อมูลคำศัพท์และภาพ
+        const fruits = [
+            { word: 'Apple', thai: 'แอปเปิล (แอปเปิ้ล)', emoji: '🍎', meaning: 'แอปเปิล' },
+            { word: 'Banana', thai: 'บานานา', emoji: '🍌', meaning: 'กล้วย' },
+            { word: 'Orange', thai: 'ออเรนจ์', emoji: '🍊', meaning: 'ส้ม' },
+            { word: 'Grape', thai: 'เกรป', emoji: '🍇', meaning: 'องุ่น' },
+            { word: 'Strawberry', thai: 'สตรอเบอร์รี่', emoji: '🍓', meaning: 'สตรอเบอร์รี่' },
+            { word: 'Watermelon', thai: 'วอเตอร์เมลอน', emoji: '🍉', meaning: 'แตงโม' },
+            { word: 'Pineapple', thai: 'ไพน์แอปเปิล', emoji: '🍍', meaning: 'สับปะรด' },
+            { word: 'Peach', thai: 'พีช', emoji: '🍑', meaning: 'ลูกพีช' },
+            { word: 'Mango', thai: 'แมงโก', emoji: '🥭', meaning: 'มะม่วง' },
+            { word: 'Coconut', thai: 'โคโคนัท', emoji: '🥥', meaning: 'มะพร้าว' }
+        ];
+
+        let currentAnswers = {};
+        let score = 0;
+        let isChecked = false;
+
+        // ฟังก์ชันสำหรับเปลี่ยนหน้า
+        function showHome() {
+            document.getElementById('home-screen').classList.remove('hidden');
+            document.getElementById('learning-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+        }
+
+        function showLearning() {
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('learning-screen').classList.remove('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            createLearningCards();
+        }
+
+        function showGame() {
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('learning-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            initGame();
+        }
+
+        // สร้างการ์ดเรียนคำศัพท์
+        function createLearningCards() {
+            const container = document.getElementById('learning-cards');
+            container.innerHTML = '';
+            
+            fruits.forEach(fruit => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl p-6 shadow-lg fruit-card cursor-pointer';
+                card.innerHTML = `
+                    <div class="text-center">
+                        <div class="text-6xl mb-4">${fruit.emoji}</div>
+                        <h3 class="text-xl font-bold text-purple-600 mb-2">${fruit.word}</h3>
+                        <p class="text-gray-600 mb-2">${fruit.thai}</p>
+                        <p class="text-sm text-gray-500">${fruit.meaning}</p>
+                        <button onclick="playSound('${fruit.word}')" class="mt-3 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">
+                            🔊 ฟังเสียง
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // เล่นเสียงคำศัพท์
+        function playSound(word) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(word);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.8;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // เริ่มเกม
+        function initGame() {
+            currentAnswers = {};
+            score = 0;
+            isChecked = false;
+            updateScore();
+            createGameCards();
+        }
+
+        // สร้างการ์ดเกม
+        function createGameCards() {
+            const wordContainer = document.getElementById('word-cards');
+            const fruitContainer = document.getElementById('fruit-zones');
+            
+            wordContainer.innerHTML = '';
+            fruitContainer.innerHTML = '';
+            
+            // สร้างคำศัพท์ที่ลากได้
+            const shuffledWords = [...fruits].sort(() => Math.random() - 0.5);
+            shuffledWords.forEach(fruit => {
+                const wordCard = document.createElement('div');
+                wordCard.className = 'bg-gradient-to-r from-blue-400 to-purple-500 text-white p-3 rounded-xl text-center font-bold cursor-move shadow-lg';
+                wordCard.draggable = true;
+                wordCard.dataset.word = fruit.word;
+                wordCard.innerHTML = `
+                    <div onclick="playSound('${fruit.word}')" class="hover:bg-white hover:bg-opacity-20 rounded p-1">
+                        ${fruit.word}
+                        <div class="text-xs mt-1 opacity-80">🔊 แตะเพื่อฟัง</div>
+                    </div>
+                `;
+                
+                // เพิ่ม event listeners สำหรับ drag
+                wordCard.addEventListener('dragstart', handleDragStart);
+                wordCard.addEventListener('dragend', handleDragEnd);
+                
+                // เพิ่ม touch events สำหรับมือถือ
+                wordCard.addEventListener('touchstart', handleTouchStart, { passive: false });
+                wordCard.addEventListener('touchmove', handleTouchMove, { passive: false });
+                wordCard.addEventListener('touchend', handleTouchEnd, { passive: false });
+                
+                wordContainer.appendChild(wordCard);
+            });
+            
+            // สร้างโซนวางภาพผลไม้
+            const shuffledFruits = [...fruits].sort(() => Math.random() - 0.5);
+            shuffledFruits.forEach(fruit => {
+                const dropZone = document.createElement('div');
+                dropZone.className = 'drop-zone border-2 border-dashed border-gray-300 rounded-xl p-4 text-center min-h-[120px] flex flex-col items-center justify-center';
+                dropZone.dataset.fruit = fruit.word;
+                dropZone.innerHTML = `
+                    <div class="text-4xl mb-2">${fruit.emoji}</div>
+                    <div class="text-sm text-gray-600">${fruit.meaning}</div>
+                    <div class="mt-2 text-xs text-gray-400">วางคำศัพท์ที่นี่</div>
+                `;
+                
+                // เพิ่ม event listeners สำหรับ drop
+                dropZone.addEventListener('dragover', handleDragOver);
+                dropZone.addEventListener('drop', handleDrop);
+                dropZone.addEventListener('dragleave', handleDragLeave);
+                
+                fruitContainer.appendChild(dropZone);
+            });
+        }
+
+        // Drag and Drop handlers
+        let draggedElement = null;
+        let touchElement = null;
+        let touchOffset = { x: 0, y: 0 };
+
+        function handleDragStart(e) {
+            draggedElement = e.target;
+            e.target.classList.add('dragging');
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            draggedElement = null;
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.target.closest('.drop-zone').classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.target.closest('.drop-zone').classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const dropZone = e.target.closest('.drop-zone');
+            dropZone.classList.remove('drag-over');
+            
+            if (draggedElement && !isChecked) {
+                placeWord(draggedElement, dropZone);
+            }
+        }
+
+        // Touch handlers สำหรับมือถือ
+        function handleTouchStart(e) {
+            if (isChecked) return;
+            
+            touchElement = e.target.closest('[draggable="true"]');
+            if (!touchElement) return;
+            
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = touchElement.getBoundingClientRect();
+            touchOffset.x = touch.clientX - rect.left;
+            touchOffset.y = touch.clientY - rect.top;
+            
+            touchElement.classList.add('dragging');
+        }
+
+        function handleTouchMove(e) {
+            if (!touchElement) return;
+            e.preventDefault();
+            
+            const touch = e.touches[0];
+            touchElement.style.position = 'fixed';
+            touchElement.style.left = (touch.clientX - touchOffset.x) + 'px';
+            touchElement.style.top = (touch.clientY - touchOffset.y) + 'px';
+            touchElement.style.zIndex = '1000';
+            
+            // หา drop zone ที่อยู่ใต้นิ้ว
+            const elementBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+            const dropZone = elementBelow?.closest('.drop-zone');
+            
+            // เอฟเฟกต์เมื่อลากเข้าใกล้
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.classList.remove('drag-over');
+            });
+            
+            if (dropZone) {
+                dropZone.classList.add('drag-over');
+            }
+        }
+
+        function handleTouchEnd(e) {
+            if (!touchElement) return;
+            e.preventDefault();
+            
+            const touch = e.changedTouches[0];
+            const elementBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+            const dropZone = elementBelow?.closest('.drop-zone');
+            
+            // รีเซ็ตสไตล์
+            touchElement.style.position = '';
+            touchElement.style.left = '';
+            touchElement.style.top = '';
+            touchElement.style.zIndex = '';
+            touchElement.classList.remove('dragging');
+            
+            // เอาเอฟเฟกต์ออก
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.classList.remove('drag-over');
+            });
+            
+            if (dropZone) {
+                placeWord(touchElement, dropZone);
+            }
+            
+            touchElement = null;
+        }
+
+        // วางคำศัพท์ในโซน
+        function placeWord(wordElement, dropZone) {
+            const word = wordElement.dataset.word;
+            const fruit = dropZone.dataset.fruit;
+            
+            // ลบคำเดิมออกจากโซนนี้ถ้ามี
+            const existingWord = dropZone.querySelector('.placed-word');
+            if (existingWord) {
+                existingWord.remove();
+            }
+            
+            // ลบคำนี้ออกจากโซนเดิมถ้ามี
+            Object.keys(currentAnswers).forEach(key => {
+                if (currentAnswers[key] === word) {
+                    delete currentAnswers[key];
+                    const oldZone = document.querySelector(`[data-fruit="${key}"]`);
+                    const oldWord = oldZone?.querySelector('.placed-word');
+                    if (oldWord) oldWord.remove();
+                }
+            });
+            
+            // วางคำใหม่
+            currentAnswers[fruit] = word;
+            
+            const placedWord = document.createElement('div');
+            placedWord.className = 'placed-word bg-green-400 text-white px-3 py-1 rounded-lg mt-2 font-bold';
+            placedWord.textContent = word;
+            dropZone.appendChild(placedWord);
+            
+            // อัพเดทคะแนนทันที
+            updateScore();
+            
+            // เอฟเฟกต์
+            dropZone.classList.add('bounce');
+            setTimeout(() => dropZone.classList.remove('bounce'), 500);
+        }
+
+        // อัพเดทคะแนน
+        function updateScore() {
+            score = 0;
+            Object.keys(currentAnswers).forEach(fruit => {
+                if (currentAnswers[fruit] === fruit) {
+                    score++;
+                }
+            });
+            document.getElementById('score').textContent = score;
+        }
+
+        // ตรวจคำตอบ
+        function checkAnswers() {
+            isChecked = true;
+            
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                const fruit = zone.dataset.fruit;
+                const answer = currentAnswers[fruit];
+                const placedWord = zone.querySelector('.placed-word');
+                
+                if (answer === fruit) {
+                    zone.classList.add('correct');
+                    if (placedWord) {
+                        placedWord.innerHTML = `${answer} ✅`;
+                        placedWord.className = 'placed-word bg-green-500 text-white px-3 py-1 rounded-lg mt-2 font-bold';
+                    }
+                } else if (answer) {
+                    zone.classList.add('incorrect');
+                    if (placedWord) {
+                        placedWord.innerHTML = `${answer} ❌`;
+                        placedWord.className = 'placed-word bg-red-500 text-white px-3 py-1 rounded-lg mt-2 font-bold';
+                    }
+                }
+            });
+            
+            // แสดงผลลัพธ์
+            setTimeout(() => {
+                if (score === 10) {
+                    alert('🎉 ยินดีด้วย! คุณได้คะแนนเต็ม 10/10! 🎉');
+                } else {
+                    alert(`เก่งมาก! คุณได้ ${score}/10 คะแนน ลองเล่นใหม่เพื่อได้คะแนนเต็มกันเถอะ! 💪`);
+                }
+            }, 1000);
+        }
+
+        // รีเซ็ตเกม
+        function resetGame() {
+            isChecked = false;
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.classList.remove('correct', 'incorrect');
+                const placedWord = zone.querySelector('.placed-word');
+                if (placedWord) placedWord.remove();
+            });
+            initGame();
+        }
+
+        // เริ่มต้นแอป
+        document.addEventListener('DOMContentLoaded', function() {
+            showHome();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98756755a4f3d03c',t:'MTc1OTI1Mjk1OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
